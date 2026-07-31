@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhotoStyle IA — Raph Man</title>
+<style>
+  :root{
+    --purple:#7C3AED; --purple-dark:#5B21B6; --orange:#F97316;
+    --bg:#0F0E14; --card:#1B1922; --ink:#F5F4FA; --ink-soft:#9C98AA; --tint:#26222F;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,sans-serif;-webkit-tap-highlight-color:transparent;}
+  .wrap{max-width:480px;margin:0 auto;padding:24px 18px 50px;}
+  h1{font-size:20px;font-weight:800;text-align:center;margin:0 0 4px;}
+  .sub{text-align:center;color:var(--ink-soft);font-size:13px;margin:0 0 22px;}
+
+  .upload-box{
+    border:2px dashed #3A3548;border-radius:16px;
+    padding:26px 16px;text-align:center;margin-bottom:18px;
+    background:var(--card);cursor:pointer;position:relative;overflow:hidden;
+  }
+  .upload-box img{max-width:100%;max-height:260px;border-radius:12px;display:block;margin:0 auto;}
+  .upload-box .hint{color:var(--ink-soft);font-size:13px;}
+  input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;}
+
+  .styles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px;}
+  .style-btn{
+    background:var(--tint);border:2px solid transparent;border-radius:12px;
+    padding:12px 6px;text-align:center;font-size:12px;font-weight:600;color:var(--ink);
+  }
+  .style-btn.active{border-color:var(--orange);background:linear-gradient(135deg,var(--purple),var(--orange));}
+
+  .go-btn{
+    width:100%;padding:15px;border:none;border-radius:14px;
+    background:linear-gradient(135deg,var(--purple),var(--orange));
+    color:#fff;font-weight:800;font-size:15px;
+  }
+  .go-btn:disabled{opacity:.4;}
+
+  .result{margin-top:22px;text-align:center;}
+  .result img{max-width:100%;border-radius:14px;}
+  .dl{
+    display:inline-block;margin-top:12px;padding:12px 20px;border-radius:12px;
+    background:var(--card);color:var(--orange);font-weight:700;text-decoration:none;font-size:14px;
+  }
+  .status{text-align:center;color:var(--ink-soft);font-size:13px;margin-top:14px;min-height:18px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎨 PhotoStyle IA</h1>
+  <p class="sub">Transforme ta photo en cartoon, anime, pixar…</p>
+
+  <label class="upload-box" id="uploadBox">
+    <div id="uploadContent">
+      <div style="font-size:32px;margin-bottom:6px;">📷</div>
+      <div class="hint">Touche ici pour choisir une photo</div>
+    </div>
+    <input type="file" accept="image/*" id="fileInput">
+  </label>
+
+  <div class="styles" id="styles">
+    <button class="style-btn active" data-style="3D Pixar Disney animated movie style, big glossy expressive eyes, soft rounded features, warm cinematic lighting">Pixar</button>
+    <button class="style-btn" data-style="Japanese anime illustration style, cel shaded, studio ghibli inspired, colorful and warm">Anime</button>
+    <button class="style-btn" data-style="modern comic book illustration, bold clean ink outlines, vibrant flat colors">Comic</button>
+    <button class="style-btn" data-style="traditional watercolor painting, soft blended pastel colors, visible brush texture">Aquarelle</button>
+    <button class="style-btn" data-style="cyberpunk digital art, neon lights, futuristic colorful glow">Cyberpunk</button>
+    <button class="style-btn" data-style="claymation stop motion character, soft clay texture, warm studio lighting">Claymation</button>
+  </div>
+
+  <button class="go-btn" id="goBtn" disabled>Choisis d'abord une photo</button>
+  <div class="status" id="status"></div>
+
+  <div class="result" id="result" style="display:none">
+    <img id="resultImg">
+    <br>
+    <a class="dl" id="dlBtn" download="photostyle.png">⬇️ Télécharger</a>
+  </div>
+</div>
+
+<script src="https://js.puter.com/v2/"></script>
+<script>
+let uploadedDataUrl = null;
+let selectedStyle = document.querySelector('.style-btn.active').dataset.style;
+
+const fileInput = document.getElementById('fileInput');
+const uploadContent = document.getElementById('uploadContent');
+const goBtn = document.getElementById('goBtn');
+const status = document.getElementById('status');
+const result = document.getElementById('result');
+const resultImg = document.getElementById('resultImg');
+const dlBtn = document.getElementById('dlBtn');
+
+fileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    uploadedDataUrl = ev.target.result;
+    uploadContent.innerHTML = '<img src="' + uploadedDataUrl + '">';
+    goBtn.disabled = false;
+    goBtn.textContent = '✨ Transformer ma photo';
+  };
+  reader.readAsDataURL(file);
+});
+
+document.querySelectorAll('.style-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.style-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedStyle = btn.dataset.style;
+  });
+});
+
+// Redimensionne l'image pour qu'elle soit plus légère et renvoie le base64 pur (sans préfixe data:)
+function resizeAndGetBase64(dataUrl, maxSize) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      let w = img.width, h = img.height;
+      if (w > h && w > maxSize) { h = h * (maxSize / w); w = maxSize; }
+      else if (h > maxSize) { w = w * (maxSize / h); h = maxSize; }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      const resizedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      resolve(resizedDataUrl.split(',')[1]); // enlève le préfixe "data:image/jpeg;base64,"
+    };
+    img.src = dataUrl;
+  });
+}
+
+goBtn.addEventListener('click', async () => {
+  if(!uploadedDataUrl) return;
+  goBtn.disabled = true;
+  result.style.display = 'none';
+
+  try {
+    const base64 = await resizeAndGetBase64(uploadedDataUrl, 768);
+
+    // Étape 1 : l'IA décrit précisément la photo (visage, cheveux, vêtements, pose, fond)
+    status.textContent = '⏳ Analyse de la photo...';
+    const description = await puter.ai.chat(
+      'Describe this person in vivid visual detail for an artist to redraw them: hair style and color, face shape, expression, clothing colors and style, body pose, and background. Be specific and concise, one paragraph, no preamble.',
+      uploadedDataUrl,
+      { model: 'openai/gpt-5.4-nano' }
+    );
+
+    const descriptionText = typeof description === 'string' ? description :
+      (description && description.message && description.message.content) ||
+      (description && description.text) ||
+      (description && description.toString()) || '';
+
+    // Étape 2 : génération pure dans le style choisi, à partir de la description
+    status.textContent = '⏳ Génération du dessin (10-20 sec)...';
+    const fullPrompt = 'A single character portrait in ' + selectedStyle + '. ' + descriptionText +
+      '. Soft rounded shapes, smooth shading and gradients, warm balanced lighting, vibrant natural colors, polished professional illustration, full color, no black silhouette, no poster effect, no harsh outlines.';
+
+    const imageElement = await puter.ai.txt2img(fullPrompt, { model: 'gpt-image-1.5' });
+
+    resultImg.src = imageElement.src;
+    dlBtn.href = imageElement.src;
+    result.style.display = 'block';
+    status.textContent = '✅ Terminé !';
+    goBtn.disabled = false;
+    goBtn.textContent = '🔄 Réessayer';
+  } catch(err) {
+    status.textContent = '⚠️ Erreur : ' + (err && err.message ? err.message : JSON.stringify(err));
+    goBtn.disabled = false;
+    goBtn.textContent = '✨ Transformer ma photo';
+  }
+});
+
+</script>
+</body>
+    </html>
+  
